@@ -29,6 +29,7 @@ import { EditorialCursor } from './components/EditorialCursor'
 import { FaqSection } from './components/FaqSection'
 import { LeadRow } from './components/LeadRow'
 import { SiteFooter } from './components/SiteFooter'
+import { ThemeToggle, type ThemeMode } from './components/ThemeToggle'
 import {
   HOT_SCORE_THRESHOLD,
   IN_TALKS_STAGES,
@@ -46,6 +47,16 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 const STORAGE_LEADS_KEY = 'lead-desk-csv-leads-v1'
 const STORAGE_SOURCE_KEY = 'lead-desk-csv-source-v1'
+const STORAGE_THEME_KEY = 'lead-desk-theme-v1'
+
+function loadStoredTheme(): ThemeMode {
+  try {
+    const val = localStorage.getItem(STORAGE_THEME_KEY)
+    return val === 'light' ? 'light' : 'dark'
+  } catch {
+    return 'dark'
+  }
+}
 
 type AppRoute = 'home' | 'privacy' | 'terms' | 'notFound'
 
@@ -92,8 +103,26 @@ export function App() {
   const [showConsentDialog, setShowConsentDialog] = useState<boolean>(
     () => loadCookieConsent() === null
   )
+  const [theme, setTheme] = useState<ThemeMode>(loadStoredTheme)
+  const [pullCurtainKey, setPullCurtainKey] = useState<number>(0)
 
   const currentRoute = resolveRoute(pathname)
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    const themeMeta = document.querySelector('meta[name="theme-color"]')
+    if (themeMeta) {
+      themeMeta.setAttribute(
+        'content',
+        theme === 'light' ? '#f5f1e8' : '#080808'
+      )
+    }
+    try {
+      localStorage.setItem(STORAGE_THEME_KEY, theme)
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme])
 
   useEffect(() => {
     applyRouteSeo(ROUTE_SEO[currentRoute])
@@ -316,6 +345,15 @@ export function App() {
     setShowConsentDialog(false)
   }
 
+  const handleToggleTheme = () => {
+    const nextTheme: ThemeMode = theme === 'dark' ? 'light' : 'dark'
+    setPullCurtainKey((prev) => prev + 1)
+    window.setTimeout(() => {
+      setTheme(nextTheme)
+      setAnnouncement(`Switched to ${nextTheme} mode.`)
+    }, 220)
+  }
+
   const parallaxOffset = Math.min(scrollY * 0.08, 60)
 
   return (
@@ -329,6 +367,16 @@ export function App() {
       </div>
 
       <EditorialCursor />
+
+      {pullCurtainKey > 0 && (
+        <div
+          key={pullCurtainKey}
+          className="theme-pull-curtain"
+          aria-hidden="true"
+        >
+          <div className="theme-pull-curtain-edge living-gradient-line" />
+        </div>
+      )}
 
       <div
         className="ambient-backdrop"
@@ -372,6 +420,8 @@ export function App() {
                 <span>Clear all</span>
               </button>
             )}
+
+            <ThemeToggle theme={theme} onToggle={handleToggleTheme} />
           </div>
         </header>
 

@@ -132,4 +132,24 @@ describe('Lead Desk Forms, Routing, Consent & Accessibility', () => {
     })
     expect(await screen.findByText('404')).toBeInTheDocument()
   })
+
+  it('toggles between dark and light mode with pull-up switch and persists theme', async () => {
+    render(<App />)
+
+    const toggle = screen.getByRole('switch', {
+      name: /Switch to light mode/i,
+    })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark')
+
+    fireEvent.click(toggle)
+
+    await waitFor(() => {
+      expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    })
+    expect(
+      screen.getByRole('switch', { name: /Switch to dark mode/i })
+    ).toHaveAttribute('aria-checked', 'true')
+    expect(localStorage.getItem('lead-desk-theme-v1')).toBe('light')
+  })
 })

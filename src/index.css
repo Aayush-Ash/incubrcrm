@@ -1,12 +1,18 @@
-:root {
+:root,
+[data-theme='dark'] {
   --bg-obsidian: #080808;
   --bg-elevated: rgba(234, 227, 213, 0.024);
   --bg-elevated-hover: rgba(234, 227, 213, 0.042);
+  --bg-select: #0d0d10;
+  --bg-banner: rgba(12, 12, 14, 0.94);
   --ivory: #eae3d5;
+  --ivory-body: rgba(234, 227, 213, 0.82);
   --ivory-muted: rgba(234, 227, 213, 0.64);
   --ivory-dim: rgba(234, 227, 213, 0.36);
   --hairline: rgba(234, 227, 213, 0.11);
   --hairline-strong: rgba(234, 227, 213, 0.22);
+  --error-text: #ffb8d0;
+  --curtain-bg: #f5f1e8;
 
   --grad-purple: #8b00ff;
   --grad-violet: #6500ff;
@@ -18,6 +24,24 @@
   --font-sans: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
 
   --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg-obsidian: #f5f1e8;
+  --bg-elevated: rgba(18, 16, 20, 0.028);
+  --bg-elevated-hover: rgba(18, 16, 20, 0.055);
+  --bg-select: #ede7da;
+  --bg-banner: rgba(245, 241, 232, 0.94);
+  --ivory: #121014;
+  --ivory-body: rgba(18, 16, 20, 0.82);
+  --ivory-muted: rgba(18, 16, 20, 0.65);
+  --ivory-dim: rgba(18, 16, 20, 0.45);
+  --hairline: rgba(18, 16, 20, 0.12);
+  --hairline-strong: rgba(18, 16, 20, 0.24);
+  --error-text: #9e1244;
+  --curtain-bg: #080808;
+  color-scheme: light;
 }
 
 *,
@@ -72,7 +96,7 @@ body {
   left: 1rem;
   z-index: 10000;
   padding: 0.65rem 1.1rem;
-  background: #080808;
+  background: var(--bg-obsidian);
   color: var(--ivory);
   border: 1px solid var(--ivory);
   border-radius: 9999px;
@@ -584,7 +608,7 @@ body {
   border: 1px solid rgba(255, 45, 117, 0.45);
   border-radius: 10px;
   background: rgba(255, 45, 117, 0.08);
-  color: #ffb8d0;
+  color: var(--error-text);
   font-size: 0.78rem;
 }
 
@@ -665,7 +689,7 @@ body {
 .editorial-select {
   width: 100%;
   padding: 0.42rem 0.6rem;
-  background: #0d0d10;
+  background: var(--bg-select);
   color: var(--ivory);
   border: 1px solid var(--hairline);
   border-radius: 8px;
@@ -673,7 +697,7 @@ body {
   font-size: 0.75rem;
   outline: none;
   cursor: pointer;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.3s ease;
 }
 
 .editorial-select:focus,
@@ -1006,7 +1030,7 @@ body {
   margin: 0.85rem 0 0;
   font-size: 0.86rem;
   font-weight: 300;
-  color: rgba(234, 227, 213, 0.82);
+  color: var(--ivory-body);
   max-width: 58rem;
   line-height: 1.6;
 }
@@ -1159,7 +1183,7 @@ body {
   width: 26px;
   height: 26px;
   border-radius: 9999px;
-  border: 1px solid rgba(234, 227, 213, 0.28);
+  border: 1px solid var(--hairline-strong);
   pointer-events: none;
   z-index: 9999;
   transform: translate3d(-100px, -100px, 0);
@@ -1170,6 +1194,143 @@ body {
     background-color 0.24s ease,
     opacity 0.24s ease;
   mix-blend-mode: screen;
+}
+
+[data-theme='light'] .editorial-cursor {
+  mix-blend-mode: normal;
+}
+
+[data-theme='light'] .ambient-orb {
+  opacity: 0.1;
+}
+
+[data-theme='light'] .dropzone-icon,
+[data-theme='light'] .lead-monogram {
+  background: rgba(18, 16, 20, 0.03);
+}
+
+/* =========================================================
+   Pull-Up Light / Dark Mode Switch & Curtain Animation
+   ========================================================= */
+
+.theme-pull-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.38rem 0.78rem 0.38rem 0.52rem;
+  border-radius: 9999px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--bg-elevated);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition:
+    border-color 0.3s var(--ease-editorial),
+    background-color 0.3s var(--ease-editorial),
+    transform 0.25s var(--ease-editorial);
+}
+
+.theme-pull-switch:hover {
+  border-color: rgba(255, 0, 168, 0.52);
+  background: var(--bg-elevated-hover);
+}
+
+.theme-pull-switch:active {
+  transform: translateY(-1px);
+}
+
+.theme-pull-track {
+  position: relative;
+  width: 14px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--bg-obsidian);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.theme-pull-thumb {
+  position: absolute;
+  left: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  bottom: 2px;
+  box-shadow: 0 0 10px rgba(255, 0, 168, 0.55);
+  transition: transform 0.45s var(--ease-editorial);
+}
+
+.theme-pull-switch--light .theme-pull-thumb {
+  transform: translateY(-8px);
+}
+
+.theme-pull-viewport {
+  position: relative;
+  height: 18px;
+  overflow: hidden;
+  display: inline-block;
+}
+
+.theme-pull-stack {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.48s var(--ease-editorial);
+  will-change: transform;
+}
+
+.theme-pull-switch--dark .theme-pull-stack {
+  transform: translateY(0);
+}
+
+.theme-pull-switch--light .theme-pull-stack {
+  transform: translateY(-18px);
+}
+
+.theme-pull-item {
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+@keyframes themePullUpCurtain {
+  0% {
+    transform: translate3d(0, 100%, 0);
+    opacity: 0.96;
+  }
+  42% {
+    transform: translate3d(0, 0%, 0);
+    opacity: 0.96;
+  }
+  100% {
+    transform: translate3d(0, -104%, 0);
+    opacity: 0.96;
+  }
+}
+
+.theme-pull-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  pointer-events: none;
+  background: var(--curtain-bg);
+  will-change: transform;
+  animation: themePullUpCurtain 0.68s var(--ease-editorial) forwards;
+}
+
+.theme-pull-curtain-edge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  box-shadow: 0 0 26px rgba(255, 0, 168, 0.7);
 }
 
 .editorial-cursor--active {
@@ -1242,7 +1403,8 @@ body {
 }
 
 .faq-trigger:hover {
-  color: #ffffff;
+  color: var(--ivory);
+  opacity: 0.86;
 }
 
 .faq-chevron {
@@ -1415,9 +1577,9 @@ body {
   padding: 1.2rem 1.3rem;
   border-radius: 14px;
   border: 1px solid var(--hairline-strong);
-  background: rgba(12, 12, 14, 0.94);
+  background: var(--bg-banner);
   backdrop-filter: blur(16px);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
   animation: fadeInUp 0.45s var(--ease-editorial) both;
 }
 
