@@ -17,7 +17,7 @@ export function NotFoundPage({ onNavigate }: NotFoundPageProps) {
         The address you requested doesn&apos;t match an active Lead Desk view.
         Return to the workspace to upload a CSV or review your active leads.
       </p>
-      <div style={{ marginTop: '2rem' }}>
+      <div style={{ marginTop: '2rem', display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
         <a
           href="/"
           className="btn-gradient living-gradient-surface"
@@ -28,7 +28,18 @@ export function NotFoundPage({ onNavigate }: NotFoundPageProps) {
           }}
         >
           <ArrowLeft size={15} aria-hidden="true" />
-          <span>Return to Pipeline</span>
+          <span>Return Home</span>
+        </a>
+        <a
+          href="/workspace"
+          className="btn-ghost"
+          style={{ textDecoration: 'none' }}
+          onClick={(e) => {
+            e.preventDefault()
+            onNavigate('/workspace')
+          }}
+        >
+          Open Workspace
         </a>
       </div>
     </main>

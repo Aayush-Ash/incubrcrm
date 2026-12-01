@@ -32,12 +32,23 @@ describe('CSV Parser & Serializer', () => {
   })
 })
 
-describe('Lead Desk Forms, Routing, Consent & Accessibility', () => {
-  it('starts empty with 0 leads and imports leads only via CSV upload form', async () => {
+describe('Editorial Home, Workspace CRM, Routing, Consent & Theme Toggle', () => {
+  it('renders pure editorial landing page on / with no CRM workspace on home', () => {
     render(<App />)
 
-    expect(screen.getByText(/No CSV loaded/i)).toBeInTheDocument()
-    expect(screen.getByText(/Awaiting your first/i)).toBeInTheDocument()
+    expect(screen.getByText(/Curated/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Open Workspace/i })).toBeInTheDocument()
+    expect(screen.queryByText(/Awaiting your first/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Search leads')).not.toBeInTheDocument()
+  })
+
+  it('navigates to /workspace and imports leads strictly via CSV upload form', async () => {
+    render(<App />)
+
+    fireEvent.click(screen.getByRole('link', { name: /Open Workspace/i }))
+
+    expect(await screen.findByText(/No CSV loaded/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Awaiting your first/i)).toBeInTheDocument()
 
     const csvContent = [
       'Company,Contact,Role,Location,Email,Summary,Stage,Score,Category,Next,Date',

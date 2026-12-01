@@ -5,12 +5,22 @@ export interface PageSeo {
   robots?: string
 }
 
-export const ROUTE_SEO: Record<'home' | 'privacy' | 'terms' | 'notFound', PageSeo> = {
+export const ROUTE_SEO: Record<
+  'home' | 'workspace' | 'privacy' | 'terms' | 'notFound',
+  PageSeo
+> = {
   home: {
     title: 'Lead Desk — Editorial CSV Pipeline',
     description:
-      'Lead Desk is a high-contrast, local-first CSV lead pipeline workspace. Import any CSV, score intent, advance stages, and export cleanly to Sheets or CSV.',
+      'Lead Desk is a calm, high-contrast CRM built strictly around your CSV exports. Explore the editorial experience and open the workspace when ready.',
     canonicalPath: '/',
+    robots: 'index, follow',
+  },
+  workspace: {
+    title: 'Workspace — Lead Desk CSV Pipeline',
+    description:
+      'Import a CSV file, map columns, score intent, advance pipeline stages, and export cleanly to Google Sheets or CSV.',
+    canonicalPath: '/workspace',
     robots: 'index, follow',
   },
   privacy: {

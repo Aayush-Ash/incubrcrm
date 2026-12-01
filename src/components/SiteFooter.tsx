@@ -46,7 +46,10 @@ export function SiteFooter({
 
       <nav className="footer-nav" aria-label="Footer links">
         <a href="/" onClick={(e) => handleLink(e, '/')}>
-          Pipeline
+          Home
+        </a>
+        <a href="/workspace" onClick={(e) => handleLink(e, '/workspace')}>
+          Workspace
         </a>
         <a
           href="/#faq"
