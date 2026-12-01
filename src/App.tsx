@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
 import { track } from '@vercel/analytics'
+import { LogOut } from 'lucide-react'
 import {
   CookieConsent,
   loadCookieConsent,
@@ -13,31 +14,39 @@ import { SiteFooter } from './components/SiteFooter'
 import { ThemeToggle, type ThemeMode } from './components/ThemeToggle'
 import { HomePage } from './pages/HomePage'
 import type { Lead, LeadStage } from './types/lead'
+import {
+  getActiveSession,
+  getUserWorkspaceKeys,
+  signOutUser,
+  type AuthSession,
+} from './utils/auth'
 import { ROUTE_SEO, applyRouteSeo } from './utils/seo'
 
 const WorkspacePage = lazy(() => import('./pages/WorkspacePage'))
+const AuthPage = lazy(() => import('./pages/AuthPage'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
-const STORAGE_LEADS_KEY = 'lead-desk-csv-leads-v1'
-const STORAGE_SOURCE_KEY = 'lead-desk-csv-source-v1'
 const STORAGE_THEME_KEY = 'lead-desk-theme-v1'
 
-type AppRoute = 'home' | 'workspace' | 'privacy' | 'terms' | 'notFound'
+type AppRoute = 'home' | 'workspace' | 'auth' | 'privacy' | 'terms' | 'notFound'
 
 function resolveRoute(pathname: string): AppRoute {
   const normalized = pathname.replace(/\/+$/, '') || '/'
   if (normalized === '/') return 'home'
   if (normalized === '/workspace') return 'workspace'
+  if (normalized === '/auth') return 'auth'
   if (normalized === '/privacy') return 'privacy'
   if (normalized === '/terms') return 'terms'
   return 'notFound'
 }
 
-function loadStoredLeads(): Lead[] {
+function loadUserLeads(userId: string | null): Lead[] {
+  if (!userId) return []
   try {
-    const raw = localStorage.getItem(STORAGE_LEADS_KEY)
+    const { leadsKey } = getUserWorkspaceKeys(userId)
+    const raw = localStorage.getItem(leadsKey)
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
     return Array.isArray(parsed) ? (parsed as Lead[]) : []
@@ -46,9 +55,11 @@ function loadStoredLeads(): Lead[] {
   }
 }
 
-function loadStoredSource(): string {
+function loadUserSource(userId: string | null): string {
+  if (!userId) return ''
   try {
-    return localStorage.getItem(STORAGE_SOURCE_KEY) ?? ''
+    const { sourceKey } = getUserWorkspaceKeys(userId)
+    return localStorage.getItem(sourceKey) ?? ''
   } catch {
     return ''
   }
@@ -67,8 +78,13 @@ export function App() {
   const [pathname, setPathname] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.pathname : '/'
   )
-  const [leads, setLeads] = useState<Lead[]>(loadStoredLeads)
-  const [sourceLabel, setSourceLabel] = useState<string>(loadStoredSource)
+  const [session, setSession] = useState<AuthSession | null>(getActiveSession)
+  const [leads, setLeads] = useState<Lead[]>(() =>
+    loadUserLeads(getActiveSession()?.userId ?? null)
+  )
+  const [sourceLabel, setSourceLabel] = useState<string>(() =>
+    loadUserSource(getActiveSession()?.userId ?? null)
+  )
   const [scrollY, setScrollY] = useState(0)
   const [announcement, setAnnouncement] = useState('')
   const [consent, setConsent] = useState<CookieConsentStatus>(loadCookieConsent)
@@ -78,7 +94,9 @@ export function App() {
   const [theme, setTheme] = useState<ThemeMode>(loadStoredTheme)
   const [pullCurtainKey, setPullCurtainKey] = useState<number>(0)
 
-  const currentRoute = resolveRoute(pathname)
+  const rawRoute = resolveRoute(pathname)
+  const isProtectedRedirect = rawRoute === 'workspace' && !session
+  const currentRoute: AppRoute = isProtectedRedirect ? 'auth' : rawRoute
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -109,13 +127,15 @@ export function App() {
   }, [])
 
   useEffect(() => {
+    if (!session) return
     try {
-      localStorage.setItem(STORAGE_LEADS_KEY, JSON.stringify(leads))
-      localStorage.setItem(STORAGE_SOURCE_KEY, sourceLabel)
+      const { leadsKey, sourceKey } = getUserWorkspaceKeys(session.userId)
+      localStorage.setItem(leadsKey, JSON.stringify(leads))
+      localStorage.setItem(sourceKey, sourceLabel)
     } catch {
       // Ignore storage quota errors gracefully
     }
-  }, [leads, sourceLabel])
+  }, [leads, sourceLabel, session])
 
   useEffect(() => {
     const onScroll = () => {
@@ -141,6 +161,23 @@ export function App() {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     }
   }, [])
+
+  const handleAuthenticated = (nextSession: AuthSession) => {
+    setSession(nextSession)
+    setLeads(loadUserLeads(nextSession.userId))
+    setSourceLabel(loadUserSource(nextSession.userId))
+    setAnnouncement(`Signed in as ${nextSession.name}.`)
+    navigate('/workspace')
+  }
+
+  const handleSignOut = () => {
+    signOutUser()
+    setSession(null)
+    setLeads([])
+    setSourceLabel('')
+    setAnnouncement('Signed out.')
+    navigate('/')
+  }
 
   const handleImportLeads = (
     incoming: Lead[],
@@ -266,7 +303,7 @@ export function App() {
           <nav className="nav-meta" aria-label="Primary navigation">
             <a
               href="/workspace"
-              className={`nav-link ${currentRoute === 'workspace' ? 'nav-link--active' : ''}`}
+              className={`nav-link ${rawRoute === 'workspace' ? 'nav-link--active' : ''}`}
               onClick={(e) => {
                 e.preventDefault()
                 navigate('/workspace')
@@ -281,6 +318,34 @@ export function App() {
                   ? 'No CSV loaded'
                   : `${leads.length} ${leads.length === 1 ? 'lead' : 'leads'}${sourceLabel ? ` · ${sourceLabel}` : ''}`}
               </span>
+            )}
+
+            {session ? (
+              <>
+                <span className="nav-user-pill" title={session.email}>
+                  {session.name}
+                </span>
+                <button
+                  type="button"
+                  className="btn-link-subtle"
+                  onClick={handleSignOut}
+                  aria-label="Sign out"
+                >
+                  <LogOut size={12} aria-hidden="true" />
+                  <span>Sign out</span>
+                </button>
+              </>
+            ) : (
+              <a
+                href="/auth"
+                className={`nav-link ${currentRoute === 'auth' ? 'nav-link--active' : ''}`}
+                onClick={(e) => {
+                  e.preventDefault()
+                  navigate('/auth')
+                }}
+              >
+                Sign in
+              </a>
             )}
 
             <ThemeToggle theme={theme} onToggle={handleToggleTheme} />
@@ -303,7 +368,7 @@ export function App() {
               </main>
             }
           >
-            {currentRoute === 'workspace' && (
+            {currentRoute === 'workspace' && session && (
               <WorkspacePage
                 leads={leads}
                 onImportLeads={handleImportLeads}
@@ -312,6 +377,13 @@ export function App() {
                 onDeleteLead={handleDeleteLead}
                 onClearWorkspace={handleClearWorkspace}
                 onAnnounce={setAnnouncement}
+              />
+            )}
+            {currentRoute === 'auth' && (
+              <AuthPage
+                redirectNotice={isProtectedRedirect}
+                onAuthenticated={handleAuthenticated}
+                onNavigate={navigate}
               />
             )}
             {currentRoute === 'privacy' && <PrivacyPage onNavigate={navigate} />}

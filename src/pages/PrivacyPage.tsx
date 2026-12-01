@@ -28,13 +28,15 @@ export function PrivacyPage({ onNavigate }: LegalPageProps) {
 
       <div className="legal-body">
         <section>
-          <h2>1. Local-First CSV Processing</h2>
+          <h2>1. Local-First CSV &amp; Account Processing</h2>
           <p>
             Lead Desk processes every uploaded <code>.csv</code> file entirely inside
             your web browser. Lead records—including company names, contacts,
             email addresses, notes, scores, and pipeline stages—are stored locally
-            in your browser&apos;s <code>localStorage</code> and are never
-            transmitted to or stored on a Lead Desk backend server.
+            per account in your browser&apos;s <code>localStorage</code> and are never
+            transmitted to or stored on a Lead Desk backend server. Local
+            account passwords are salted and hashed in-browser using Web Crypto
+            PBKDF2 (SHA-256).
           </p>
         </section>
 

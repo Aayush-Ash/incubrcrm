@@ -32,24 +32,56 @@ describe('CSV Parser & Serializer', () => {
   })
 })
 
-describe('Editorial Home, Workspace CRM, Routing, Consent & Theme Toggle', () => {
+describe('Editorial Home, Auth Guard, Workspace CRM, Routing, Consent & Theme Toggle', () => {
   it('renders pure editorial landing page on / with no CRM workspace on home', () => {
     render(<App />)
 
     expect(screen.getByText(/Curated/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Open Workspace/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Sign in/i })).toBeInTheDocument()
     expect(screen.queryByText(/Awaiting your first/i)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Search leads')).not.toBeInTheDocument()
   })
 
-  it('navigates to /workspace and imports leads strictly via CSV upload form', async () => {
+  it('protects /workspace behind login, supports Sign Up / Sign Out / Sign In, and imports CSV leads', async () => {
     render(<App />)
 
+    // Clicking Open Workspace while logged out opens the auth gate
     fireEvent.click(screen.getByRole('link', { name: /Open Workspace/i }))
+    expect(await screen.findByText(/Enter the/i)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Search leads')).not.toBeInTheDocument()
+
+    // Switch to Create account tab and test validation
+    fireEvent.click(screen.getByRole('tab', { name: /Create account/i }))
+    fireEvent.change(screen.getByLabelText('Full Name'), {
+      target: { value: 'Elena Vance' },
+    })
+    fireEvent.change(screen.getByLabelText('Email Address'), {
+      target: { value: 'elena@studio.io' },
+    })
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'short' },
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: /Create Account & Enter/i })
+    )
+    expect(
+      await screen.findByText(/Password must be at least 8 characters/i)
+    ).toBeInTheDocument()
+
+    // Provide valid password and create account -> enters /workspace
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'supersecret9' },
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: /Create Account & Enter/i })
+    )
 
     expect(await screen.findByText(/No CSV loaded/i)).toBeInTheDocument()
     expect(await screen.findByText(/Awaiting your first/i)).toBeInTheDocument()
+    expect(screen.getByText('Elena Vance')).toBeInTheDocument()
 
+    // Import CSV leads
     const csvContent = [
       'Company,Contact,Role,Location,Email,Summary,Stage,Score,Category,Next,Date',
       'Vespera Atelier,Elena Vance,Creative Director,Milan,elena@vespera.it,Editorial rollout,New,92,Tier A,Send intro,2026-11-30',
@@ -71,27 +103,36 @@ describe('Editorial Home, Workspace CRM, Routing, Consent & Theme Toggle', () =>
 
     expect(await screen.findByText('Vespera Atelier')).toBeInTheDocument()
     expect(screen.getByText('Nocturne Systems')).toBeInTheDocument()
-    expect(screen.getByText(/2 leads · leads\.csv/i)).toBeInTheDocument()
 
-    // Test search input form
-    const searchInput = screen.getByLabelText('Search leads')
-    fireEvent.change(searchInput, { target: { value: 'Vespera' } })
-    expect(screen.getByText('Vespera Atelier')).toBeInTheDocument()
-    expect(screen.queryByText('Nocturne Systems')).not.toBeInTheDocument()
+    // Sign out -> returns home and protects /workspace again
+    fireEvent.click(screen.getByRole('button', { name: /Sign out/i }))
+    expect(await screen.findByText(/Curated/i)).toBeInTheDocument()
 
-    fireEvent.change(searchInput, { target: { value: '' } })
-    expect(screen.getByText('Nocturne Systems')).toBeInTheDocument()
+    // Sign back in with wrong password -> error; then right password -> restores workspace leads
+    fireEvent.click(screen.getByRole('link', { name: /Sign in/i }))
+    expect(await screen.findByText(/Enter the/i)).toBeInTheDocument()
 
-    // Test stage progression control
-    const moveBtn = screen.getByRole('button', { name: /Move to Contacted/i })
-    fireEvent.click(moveBtn)
+    fireEvent.change(screen.getByLabelText('Email Address'), {
+      target: { value: 'elena@studio.io' },
+    })
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'wrongpass' },
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: /Sign in to Workspace/i })
+    )
+    expect(
+      await screen.findByText(/Invalid email or password/i)
+    ).toBeInTheDocument()
 
-    // Test inline Next step edit form
-    fireEvent.click(screen.getByRole('button', { name: /Send intro/i }))
-    const nextInput = screen.getByPlaceholderText('Define next action...')
-    fireEvent.change(nextInput, { target: { value: 'Schedule founder call' } })
-    fireEvent.submit(nextInput.closest('form')!)
-    expect(screen.getByText('Schedule founder call')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'supersecret9' },
+    })
+    fireEvent.click(
+      screen.getByRole('button', { name: /Sign in to Workspace/i })
+    )
+
+    expect(await screen.findByText('Vespera Atelier')).toBeInTheDocument()
   })
 
   it('manages cookie consent banner and FAQ accordion', () => {

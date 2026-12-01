@@ -6,7 +6,7 @@ export interface PageSeo {
 }
 
 export const ROUTE_SEO: Record<
-  'home' | 'workspace' | 'privacy' | 'terms' | 'notFound',
+  'home' | 'workspace' | 'auth' | 'privacy' | 'terms' | 'notFound',
   PageSeo
 > = {
   home: {
@@ -22,6 +22,13 @@ export const ROUTE_SEO: Record<
       'Import a CSV file, map columns, score intent, advance pipeline stages, and export cleanly to Google Sheets or CSV.',
     canonicalPath: '/workspace',
     robots: 'index, follow',
+  },
+  auth: {
+    title: 'Sign In — Lead Desk',
+    description:
+      'Sign in or create a local Lead Desk account to unlock your protected CSV workspace.',
+    canonicalPath: '/auth',
+    robots: 'noindex, follow',
   },
   privacy: {
     title: 'Privacy Policy — Lead Desk',
