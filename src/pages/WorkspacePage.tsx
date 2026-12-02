@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import { CsvIngestionPanel } from '../components/CsvIngestionPanel'
+import { LeadDetailDrawer } from '../components/LeadDetailDrawer'
 import { LeadRow } from '../components/LeadRow'
 import {
   HOT_SCORE_THRESHOLD,
@@ -28,6 +29,7 @@ interface WorkspacePageProps {
     mode: 'replace' | 'append',
     fileName: string
   ) => void
+  onUpdateLead: (updated: Lead) => void
   onStageChange: (id: string, stage: LeadStage) => void
   onNextStepChange: (id: string, nextStep: string) => void
   onDeleteLead: (id: string) => void
@@ -38,6 +40,7 @@ interface WorkspacePageProps {
 export function WorkspacePage({
   leads,
   onImportLeads,
+  onUpdateLead,
   onStageChange,
   onNextStepChange,
   onDeleteLead,
@@ -48,6 +51,12 @@ export function WorkspacePage({
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortOption>('score-desc')
   const [copiedSheets, setCopiedSheets] = useState(false)
+  const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null)
+
+  const selectedLead = useMemo(
+    () => leads.find((lead) => lead.id === selectedLeadId) ?? null,
+    [leads, selectedLeadId]
+  )
 
   const kpis = useMemo(() => {
     let hot = 0
@@ -98,7 +107,11 @@ export function WorkspacePage({
         lead.role,
         lead.location,
         lead.email,
+        lead.phone,
+        lead.website,
+        lead.linkedinUrl,
         lead.summary,
+        lead.approach,
         lead.category,
         lead.nextStep,
         ...Object.values(lead.extraFields),
@@ -383,6 +396,7 @@ export function WorkspacePage({
                   key={lead.id}
                   lead={lead}
                   index={index}
+                  onSelect={setSelectedLeadId}
                   onStageChange={onStageChange}
                   onNextStepChange={onNextStepChange}
                   onDelete={onDeleteLead}
@@ -392,6 +406,19 @@ export function WorkspacePage({
           )}
         </section>
       </main>
+
+      {selectedLead && (
+        <LeadDetailDrawer
+          key={selectedLead.id}
+          lead={selectedLead}
+          onClose={() => setSelectedLeadId(null)}
+          onSave={(updated) => {
+            onUpdateLead(updated)
+            setSelectedLeadId(null)
+          }}
+          onDelete={onDeleteLead}
+        />
+      )}
     </>
   )
 }

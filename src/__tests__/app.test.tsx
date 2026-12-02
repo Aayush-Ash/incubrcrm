@@ -104,6 +104,34 @@ describe('Editorial Home, Auth Guard, Workspace CRM, Routing, Consent & Theme To
     expect(await screen.findByText('Vespera Atelier')).toBeInTheDocument()
     expect(screen.getByText('Nocturne Systems')).toBeInTheDocument()
 
+    // Open Slide-Over Lead Detail Drawer & edit fields
+    fireEvent.click(screen.getByRole('button', { name: 'Vespera Atelier' }))
+    const drawer = await screen.findByRole('dialog', {
+      name: 'Vespera Atelier',
+    })
+    expect(drawer).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Phone'), {
+      target: { value: '+39 02 555 0192' },
+    })
+    fireEvent.change(screen.getByLabelText('Website'), {
+      target: { value: 'https://vespera.it' },
+    })
+    fireEvent.change(screen.getByLabelText('How to Approach'), {
+      target: { value: 'Lead with Milan showroom editorial case study.' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save lead' }))
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: 'Vespera Atelier' })
+      ).not.toBeInTheDocument()
+    })
+    expect(screen.getByRole('link', { name: /Website/i })).toHaveAttribute(
+      'href',
+      'https://vespera.it/'
+    )
+
     // Sign out -> returns home and protects /workspace again
     fireEvent.click(screen.getByRole('button', { name: /Sign out/i }))
     expect(await screen.findByText(/Curated/i)).toBeInTheDocument()

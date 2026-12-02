@@ -221,6 +221,13 @@ export function App() {
     setAnnouncement('Removed lead from pipeline.')
   }
 
+  const handleUpdateLead = (updated: Lead) => {
+    setLeads((prev) =>
+      prev.map((lead) => (lead.id === updated.id ? updated : lead))
+    )
+    setAnnouncement(`Saved updates to ${updated.company}.`)
+  }
+
   const handleClearWorkspace = () => {
     setLeads([])
     setSourceLabel('')
@@ -372,6 +379,7 @@ export function App() {
               <WorkspacePage
                 leads={leads}
                 onImportLeads={handleImportLeads}
+                onUpdateLead={handleUpdateLead}
                 onStageChange={handleStageChange}
                 onNextStepChange={handleNextStepChange}
                 onDeleteLead={handleDeleteLead}

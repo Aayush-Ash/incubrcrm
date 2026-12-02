@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { ArrowRight, Check, Pencil, Trash2, X } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Pencil,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from 'lucide-react'
 import {
   HOT_SCORE_THRESHOLD,
   NEXT_STAGE,
@@ -7,10 +15,12 @@ import {
   type Lead,
   type LeadStage,
 } from '../types/lead'
+import { toSafeExternalUrl } from '../utils/url'
 
 interface LeadRowProps {
   lead: Lead
   index: number
+  onSelect: (id: string) => void
   onStageChange: (id: string, stage: LeadStage) => void
   onNextStepChange: (id: string, nextStep: string) => void
   onDelete: (id: string) => void
@@ -28,6 +38,7 @@ function getMonogram(company: string, contact: string): string {
 export function LeadRow({
   lead,
   index,
+  onSelect,
   onStageChange,
   onNextStepChange,
   onDelete,
@@ -39,8 +50,12 @@ export function LeadRow({
   const isHot = lead.score !== null && lead.score >= HOT_SCORE_THRESHOLD
   const nextStage = NEXT_STAGE[lead.stage]
   const extraEntries = Object.entries(lead.extraFields)
+  const safeWebsite = toSafeExternalUrl(lead.website)
+  const safeLinkedIn = toSafeExternalUrl(lead.linkedinUrl)
 
-  const submetaParts = [lead.contact, lead.role, lead.location].filter(Boolean)
+  const submetaParts = [lead.contact, lead.role, lead.location, lead.phone].filter(
+    Boolean
+  )
 
   const saveNextStep = () => {
     onNextStepChange(lead.id, draftNext.trim())
@@ -63,7 +78,15 @@ export function LeadRow({
             {getMonogram(lead.company, lead.contact)}
           </div>
           <div style={{ minWidth: 0 }}>
-            <h3 className="lead-company">{lead.company}</h3>
+            <h3 className="lead-company">
+              <button
+                type="button"
+                className="lead-company-btn"
+                onClick={() => onSelect(lead.id)}
+              >
+                {lead.company}
+              </button>
+            </h3>
             {(submetaParts.length > 0 || lead.email) && (
               <div className="lead-submeta">
                 {submetaParts.map((part, idx) => (
@@ -122,6 +145,30 @@ export function LeadRow({
         )}
 
         {lead.category && <span className="pill">{lead.category}</span>}
+
+        {safeWebsite && (
+          <a
+            href={safeWebsite}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pill pill--link"
+          >
+            <span>Website</span>
+            <ArrowUpRight size={11} aria-hidden="true" />
+          </a>
+        )}
+
+        {safeLinkedIn && (
+          <a
+            href={safeLinkedIn}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pill pill--link"
+          >
+            <span>LinkedIn</span>
+            <ArrowUpRight size={11} aria-hidden="true" />
+          </a>
+        )}
 
         {extraEntries.length > 0 && (
           <button
@@ -256,14 +303,25 @@ export function LeadRow({
           )}
         </div>
 
-        <button
-          type="button"
-          className="btn-link-subtle"
-          aria-label={`Remove ${lead.company}`}
-          onClick={() => onDelete(lead.id)}
-        >
-          <Trash2 size={14} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          <button
+            type="button"
+            className="btn-link-subtle"
+            onClick={() => onSelect(lead.id)}
+          >
+            <SlidersHorizontal size={12} aria-hidden="true" />
+            <span>Details</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn-link-subtle"
+            aria-label={`Remove ${lead.company}`}
+            onClick={() => onDelete(lead.id)}
+          >
+            <Trash2 size={14} />
+          </button>
+        </div>
       </div>
     </article>
   )

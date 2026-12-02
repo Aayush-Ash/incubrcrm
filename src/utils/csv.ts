@@ -74,20 +74,49 @@ export const FIELD_DEFINITIONS: Array<{
     aliases: ['email', 'e-mail', 'mail', 'email address', 'work email'],
   },
   {
+    key: 'phone',
+    label: 'Phone',
+    aliases: ['phone', 'phone number', 'mobile', 'tel', 'telephone', 'direct'],
+  },
+  {
+    key: 'website',
+    label: 'Website',
+    aliases: ['website', 'url', 'site', 'domain', 'homepage', 'web'],
+  },
+  {
+    key: 'linkedinUrl',
+    label: 'LinkedIn URL',
+    aliases: ['linkedin', 'linkedin url', 'linkedin profile', 'li url'],
+  },
+  {
     key: 'summary',
-    label: 'Summary / Notes',
+    label: 'Opportunity / Need',
     aliases: [
       'summary',
       'notes',
       'note',
       'description',
       'need',
+      'opportunity',
+      'opportunity need',
       'context',
       'about',
       'details',
       'comment',
       'comments',
       'bio',
+    ],
+  },
+  {
+    key: 'approach',
+    label: 'How to Approach',
+    aliases: [
+      'approach',
+      'how to approach',
+      'outreach strategy',
+      'strategy',
+      'angle',
+      'playbook',
     ],
   },
   {
@@ -278,7 +307,11 @@ export function suggestColumnMapping(headers: string[]): ColumnMapping {
     role: '',
     location: '',
     email: '',
+    phone: '',
+    website: '',
+    linkedinUrl: '',
     summary: '',
+    approach: '',
     stage: '',
     score: '',
     category: '',
@@ -399,7 +432,11 @@ export function buildLeadsFromRows(
       role: get('role'),
       location: get('location'),
       email,
+      phone: get('phone'),
+      website: get('website'),
+      linkedinUrl: get('linkedinUrl'),
       summary: get('summary'),
+      approach: get('approach'),
       stage: normalizeStage(get('stage')),
       score: parseScore(get('score')),
       category: get('category'),
@@ -430,39 +467,52 @@ function collectExtraHeaders(leads: Lead[]): string[] {
   return Array.from(extraSet)
 }
 
-export function serializeLeadsToCsv(leads: Lead[]): string {
-  const baseHeaders = [
-    'Company',
-    'Contact',
-    'Role',
-    'Location',
-    'Email',
-    'Summary',
-    'Stage',
-    'Score',
-    'Category',
-    'Next',
-    'Date',
+const BASE_EXPORT_HEADERS = [
+  'Company',
+  'Contact',
+  'Role',
+  'Location',
+  'Email',
+  'Phone',
+  'Website',
+  'LinkedIn',
+  'Summary',
+  'Approach',
+  'Stage',
+  'Score',
+  'Category',
+  'Next',
+  'Date',
+]
+
+function leadToBaseValues(lead: Lead): string[] {
+  return [
+    lead.company,
+    lead.contact,
+    lead.role,
+    lead.location,
+    lead.email,
+    lead.phone ?? '',
+    lead.website ?? '',
+    lead.linkedinUrl ?? '',
+    lead.summary,
+    lead.approach ?? '',
+    lead.stage,
+    lead.score !== null ? String(lead.score) : '',
+    lead.category,
+    lead.nextStep,
+    lead.date,
   ]
+}
+
+export function serializeLeadsToCsv(leads: Lead[]): string {
   const extraHeaders = collectExtraHeaders(leads)
-  const allHeaders = [...baseHeaders, ...extraHeaders]
+  const allHeaders = [...BASE_EXPORT_HEADERS, ...extraHeaders]
 
   const lines = [allHeaders.map(escapeCsvCell).join(',')]
 
   for (const lead of leads) {
-    const baseValues = [
-      lead.company,
-      lead.contact,
-      lead.role,
-      lead.location,
-      lead.email,
-      lead.summary,
-      lead.stage,
-      lead.score !== null ? String(lead.score) : '',
-      lead.category,
-      lead.nextStep,
-      lead.date,
-    ]
+    const baseValues = leadToBaseValues(lead)
     const extraValues = extraHeaders.map((key) => lead.extraFields[key] ?? '')
     lines.push([...baseValues, ...extraValues].map(escapeCsvCell).join(','))
   }
@@ -471,21 +521,8 @@ export function serializeLeadsToCsv(leads: Lead[]): string {
 }
 
 export function serializeLeadsToTsv(leads: Lead[]): string {
-  const baseHeaders = [
-    'Company',
-    'Contact',
-    'Role',
-    'Location',
-    'Email',
-    'Summary',
-    'Stage',
-    'Score',
-    'Category',
-    'Next',
-    'Date',
-  ]
   const extraHeaders = collectExtraHeaders(leads)
-  const allHeaders = [...baseHeaders, ...extraHeaders]
+  const allHeaders = [...BASE_EXPORT_HEADERS, ...extraHeaders]
 
   const sanitizeTsv = (value: string) =>
     value.replace(/\t/g, ' ').replace(/\r?\n/g, ' ')
@@ -493,19 +530,7 @@ export function serializeLeadsToTsv(leads: Lead[]): string {
   const lines = [allHeaders.map(sanitizeTsv).join('\t')]
 
   for (const lead of leads) {
-    const baseValues = [
-      lead.company,
-      lead.contact,
-      lead.role,
-      lead.location,
-      lead.email,
-      lead.summary,
-      lead.stage,
-      lead.score !== null ? String(lead.score) : '',
-      lead.category,
-      lead.nextStep,
-      lead.date,
-    ]
+    const baseValues = leadToBaseValues(lead)
     const extraValues = extraHeaders.map((key) => lead.extraFields[key] ?? '')
     lines.push([...baseValues, ...extraValues].map(sanitizeTsv).join('\t'))
   }
@@ -513,5 +538,4 @@ export function serializeLeadsToTsv(leads: Lead[]): string {
   return lines.join('\n')
 }
 
-export const EMPTY_CSV_TEMPLATE =
-  'Company,Contact,Role,Location,Email,Summary,Stage,Score,Category,Next,Date\r\n'
+export const EMPTY_CSV_TEMPLATE = `${BASE_EXPORT_HEADERS.join(',')}\r\n`

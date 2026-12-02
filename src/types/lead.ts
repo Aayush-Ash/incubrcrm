@@ -34,6 +34,17 @@ export const NEXT_STAGE: Partial<Record<LeadStage, LeadStage>> = {
 
 export const HOT_SCORE_THRESHOLD = 70
 
+export type PriorityLevel = 'hot' | 'warm' | 'standard' | 'none'
+
+export const LEAD_TYPE_PRESETS = [
+  'Brand - Tier A',
+  'Partner',
+  'Enterprise',
+  'Investor Relations / Finance',
+  'Startup',
+  'Agency',
+] as const
+
 export interface Lead {
   id: string
   company: string
@@ -41,7 +52,11 @@ export interface Lead {
   role: string
   location: string
   email: string
+  phone: string
+  website: string
+  linkedinUrl: string
   summary: string
+  approach: string
   stage: LeadStage
   score: number | null
   category: string
@@ -57,7 +72,11 @@ export type LeadFieldKey =
   | 'role'
   | 'location'
   | 'email'
+  | 'phone'
+  | 'website'
+  | 'linkedinUrl'
   | 'summary'
+  | 'approach'
   | 'stage'
   | 'score'
   | 'category'
